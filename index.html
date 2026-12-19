@@ -112,16 +112,12 @@
       });
     }
 
-    // 順次作成の実績：完了にチェックが入っている試合に加え、
-    // 直前のラウンドは進行中として全試合を出場済みに数える
-    // （未完了でも次を作ったときに、同じ人が続けて選ばれないようにするため）
+    // 順次作成の実績：作成済みの全ラウンドを、完了チェックに関係なく出場済みとして数える。
+    // （チェックの有無で数え方を変えると、完了にせず次を作ったときに
+    //   前のラウンドが数えられず、出場回数が大きく偏るため）
     function collectStats(n) {
-      const lastRound = session.rounds[session.rounds.length - 1];
-      const counted = new Set(lastRound ? lastRound.matches.map(m => m.no) : []);
-      document.querySelectorAll('.match-check:checked').forEach(x => counted.add(Number(x.dataset.match)));
-
       const stats = newStats(n);
-      countMatches(stats, [...counted].map(no => matchByNo.get(no)));
+      countMatches(stats, session.rounds.flatMap(r => r.matches));
       return stats;
     }
 
@@ -408,7 +404,7 @@
     }
 
     // 「次のラウンドを作成」ボタン：直前のラウンドが未完了でも押せる
-    function updateNextArea(lastDone) {
+    function updateNextArea() {
       const created = session.rounds.length;
       if (created >= session.totalRounds) {
         $('nextArea').innerHTML = '<p class="hint">全ラウンドを作成しました。</p>';
@@ -418,9 +414,7 @@
         <button class="primary" data-action="next" type="button">
           第${created + 1}ラウンドを作成
         </button>
-        <p class="hint">${lastDone
-          ? '完了試合数の実績をもとに、出場回数が均等になるよう組みます。'
-          : '第' + created + 'ラウンドに未完了の試合があります。作成すると、第' + created + 'ラウンドは出場済みとして扱います。'}</p>`;
+        <p class="hint">作成済みのラウンドの出場回数をもとに、出場回数が均等になるよう組みます。</p>`;
     }
 
     function updateProgress() {
@@ -453,9 +447,7 @@
       history.replaceState(null, '', location.pathname + location.search +
         encodeState([...doneNos].sort((a, b) => a - b)));
 
-      // 最後に作ったラウンドが全て完了か
-      const last = session.rounds[session.rounds.length - 1];
-      updateNextArea(last.matches.every(m => doneNos.has(m.no)));
+      updateNextArea();
     }
 
     // すべての試合が完了したあとに試合数が増えたとき、作成済みの内容を残して続きのラウンドを作る
