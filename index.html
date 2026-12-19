@@ -568,12 +568,25 @@
       resetAll();
     });
 
-    // 移動ボタン：一番上／一番下へなめらかに移動
+    // 移動ボタン：抽選結果の先頭を経由して、一番上／一番下へなめらかに移動する
+    //   ▲：結果より下にいるときは、まず結果の先頭へ。結果の先頭（またはそれより上）なら一番上へ
+    //   ▼：結果より上にいるときは、まず結果の先頭へ。結果の先頭（またはそれより下）なら一番下へ
+    const NEAR = 4; // 「結果の先頭にいる」とみなす誤差（px）
+
+    // 結果の先頭にそろえるスクロール位置（ページの下端を超えないようにする）
+    function resultsTop() {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      return Math.max(0, Math.min(max, $('results').getBoundingClientRect().top + window.scrollY - 8));
+    }
+
     $('toTop').addEventListener('click', () => {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const target = resultsTop();
+      window.scrollTo({ top: window.scrollY > target + NEAR ? target : 0, behavior: 'smooth' });
     });
     $('toBottom').addEventListener('click', () => {
-      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+      const target = resultsTop();
+      const bottom = document.documentElement.scrollHeight;
+      window.scrollTo({ top: window.scrollY < target - NEAR ? target : bottom, behavior: 'smooth' });
     });
 
     // 試合の枠をタッチ（クリック）すると、完了／取り消しを切り替える
