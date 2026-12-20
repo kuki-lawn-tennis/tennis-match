@@ -8,6 +8,8 @@ on:
       - index.html
       - help.html
       - style.css
+      - site.webmanifest
+      - images/**
       - .github/workflows/deploy-pages.yml
   workflow_dispatch:
 
@@ -34,7 +36,10 @@ jobs:
 
       - name: Check required files
         run: |
-          for f in index.html style.css help.html; do
+          for f in index.html style.css help.html site.webmanifest \
+            images/favicon.ico \
+            images/favicon-16.png images/favicon-32.png images/apple-touch-icon.png \
+            images/icon-192.png images/icon-512.png images/icon-maskable-512.png; do
             test -f "$f" || { echo "::error::$f がありません"; exit 1; }
           done
           grep -q 'href="style.css"' index.html || { echo "::error::index.html が style.css を読み込んでいません"; exit 1; }
@@ -44,7 +49,8 @@ jobs:
       - name: Build site
         run: |
           mkdir _site
-          cp index.html style.css help.html _site/
+          cp index.html style.css help.html site.webmanifest _site/
+          cp -r images _site/
 
       - name: Setup Pages
         uses: actions/configure-pages@v6
