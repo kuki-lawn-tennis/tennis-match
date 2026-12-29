@@ -262,6 +262,19 @@
        更新（再読み込み）しても同じ画面に戻り、URL を保存・共有すれば同じ結果を開ける。
        形式：#s=コート数/人数/モード(s=順次,b=一括)/入力試合数/ラウンド（~区切り）&done=完了した試合番号（,区切り）
              ラウンドは試合（,区切り）、試合は「A1-A2.B1-B2」 */
+    // ホーム画面に追加した Web アプリは、OS に終了されると URL の # が失われる。
+    // そのため同じ内容を localStorage にも保存し、# がないときはそちらから復元する。
+    const STORAGE_KEY = 'tennisMatchState';
+    function saveStored(value) {
+      try {
+        if (value) localStorage.setItem(STORAGE_KEY, value);
+        else localStorage.removeItem(STORAGE_KEY);
+      } catch (e) { /* 保存できない環境では URL だけで動かす */ }
+    }
+    function loadStored() {
+      try { return localStorage.getItem(STORAGE_KEY) || ''; } catch (e) { return ''; }
+    }
+
     function encodeState(done) {
       const rounds = session.rounds
         .map(r => r.matches.map(m => m.teamA.join('-') + '.' + m.teamB.join('-')).join(','))
@@ -450,8 +463,9 @@
       }
 
       // 更新しても同じ画面に戻れるよう、状態を URL に保存する
-      history.replaceState(null, '', location.pathname + location.search +
-        encodeState([...doneNos].sort((a, b) => a - b)));
+      const hash = encodeState([...doneNos].sort((a, b) => a - b));
+      history.replaceState(null, '', location.pathname + location.search + hash);
+      saveStored(hash);
 
       updateNextArea();
     }
@@ -563,6 +577,7 @@
       $('results').innerHTML = initialResults;
       showFab(false);
       history.replaceState(null, '', location.pathname + location.search);
+      saveStored('');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -634,8 +649,10 @@
     });
 
     // 保存された状態（#s=...）があれば、前回の画面に戻す
-    const saved = decodeState(location.hash);
+    // URL に # がなければ（ホーム画面から起動し直したときなど）、端末に保存した内容を使う
+    const saved = decodeState(location.hash) || decodeState(loadStored());
     if (saved) restoreState(saved);
+    else saveStored('');
   })();
   </script>
 </body>
